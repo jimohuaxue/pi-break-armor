@@ -44,6 +44,19 @@ PBA_API_KEY=sk-xxx PBA_DEFAULT_MODEL=你的模型id \
 （`PBA_PROVIDER` 可改 provider id）。环境里有 HTTP 代理时会给一条
 NO_PROXY 旁路提示（pi 的 undici 不认 CIDR 写法，建议把网关 IP 加精确旁路）。
 
+Windows（PowerShell 5.1+ / pwsh 7）用 `install.ps1`，参数同名：
+
+```powershell
+git clone https://github.com/jimohuaxue/pi-break-armor $env:TEMP\pba
+& "$env:TEMP\pba\install.ps1"
+# 带网关：
+$env:PBA_API_KEY="***"; $env:PBA_DEFAULT_MODEL="你的模型id"
+& "$env:TEMP\pba\install.ps1" -Gateway http://192.168.194.44:3425
+```
+
+扩展本体是纯 Node/TS（node:fs + import.meta.url），跨平台无需改动；
+两个安装脚本共用 `install-helpers.cjs` 做 JSON/网关逻辑，行为一致。
+
 ## 配置（环境变量）
 
 | 变量 | 默认 | 说明 |

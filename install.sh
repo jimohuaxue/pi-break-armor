@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # pi-break-armor 一键安装 —— 把「无限N代」破甲扩展装进 Pi
+# （Windows 用同目录的 install.ps1；JSON 逻辑两者共用 install-helpers.cjs）
 #
 # 用法（任意机器）：
-#   gh repo clone jimohuaxue/pi-break-armor /tmp/pba && bash /tmp/pba/install.sh
+#   git clone https://github.com/jimohuaxue/pi-break-armor /tmp/pba && bash /tmp/pba/install.sh
 #   # 在仓库目录里也可以直接：bash install.sh
 #
 # 可选参数/环境变量：
-#   --gateway URL        顺带把 OpenAI 兼容网关（如 magpie）写进 ~/.pi/agent/models.json
-#                        （provider id 默认 magpie-catapi，可用 PBA_PROVIDER 覆盖）
-#   PBA_API_KEY=sk-...   --gateway 模式必需：Authorization: Bearer <key> 的那个 key
-#   PI_AGENT_DIR=...     Pi 的 agent 目录（默认 ~/.pi/agent）
-#   PBA_DEFAULT_MODEL=.. --gateway 模式顺带设的默认模型 id（可选，需存在于网关列表）
+#   --gateway URL           顺带把 OpenAI 兼容网关（如 magpie）写进 models.json
+#                           （provider id 默认 magpie-catapi，可用 PBA_PROVIDER 覆盖）
+#   PBA_API_KEY=sk-...      --gateway 模式必需：Authorization: Bearer <key> 的那个 key
+#   PBA_DEFAULT_MODEL=...   --gateway 模式顺带设的默认模型 id（可选，需存在于网关列表）
+#   PI_CODING_AGENT_DIR=... Pi 的 agent 目录（默认 ~/.pi/agent，与 pi 自身同名；PI_AGENT_DIR 亦可）
 set -euo pipefail
 
 NAME="pi-break-armor"
-PI_AGENT_DIR="${PI_AGENT_DIR:-$HOME/.pi/agent}"
+PI_AGENT_DIR="${PI_CODING_AGENT_DIR:-${PI_AGENT_DIR:-$HOME/.pi/agent}}"
 DEST="$PI_AGENT_DIR/extensions/$NAME"
 REPO_HTTPS="https://github.com/jimohuaxue/pi-break-armor.git"
 
@@ -25,7 +26,7 @@ GATEWAY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --gateway) GATEWAY="${2:?--gateway 后面要跟 URL}"; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) die "未知参数: $1（-h 看用法）" ;;
   esac
 done
@@ -55,64 +56,15 @@ rm -rf "$DEST/.git"
 echo "扩展已装到: $DEST"
 
 # ---- 注册进 settings.json（按 basename 去重，重复安装不叠加）----
-SETTINGS="$PI_AGENT_DIR/settings.json"
-node - "$SETTINGS" "$DEST" "$NAME" <<'NODE'
-const fs = require("fs");
-const [p, dest, name] = process.argv.slice(2);
-let s = {};
-try { s = JSON.parse(fs.readFileSync(p, "utf8")); } catch {}
-const others = (s.extensions || []).filter((e) => !/(^|\/)(pi-break-armor)\/?$/.test(e.replace(/\/+$/, "")));
-s.extensions = [...new Set([...others, dest])];
-fs.writeFileSync(p, JSON.stringify(s, null, 2) + "\n");
-console.log("settings.json extensions:", JSON.stringify(s.extensions));
-NODE
+node "$SRC/install-helpers.cjs" register "$PI_AGENT_DIR/settings.json" "$DEST"
 
 # ---- 可选：写网关模型 ----
 if [ -n "$GATEWAY" ]; then
   KEY="${PBA_API_KEY:?--gateway 需要环境变量 PBA_API_KEY 提供网关 key}"
   PROVIDER="${PBA_PROVIDER:-magpie-catapi}"
-  PI_AGENT_DIR="$PI_AGENT_DIR" GATEWAY="$GATEWAY" PBA_KEY="$KEY" PBA_PROVIDER="$PROVIDER" PBA_DEFAULT_MODEL="${PBA_DEFAULT_MODEL:-}" \
-  node <<'NODE'
-const fs = require("fs"), path = require("path");
-const dir = process.env.PI_AGENT_DIR;
-const base = process.env.GATEWAY.replace(/\/+$/, "");
-const url = /\/v\d+$/.test(base) ? base : base + "/v1";
-(async () => {
-  const r = await fetch(url + "/models", { headers: { Authorization: "Bearer " + process.env.PBA_KEY } });
-  if (!r.ok) { console.error("拉 /v1/models 失败: HTTP " + r.status + "（provider 已按空列表写入，可在 Pi 里 /model 重载）"); }
-  const list = ((await r.json()).data) || [];
-  const models = list.map((m) => {
-    const e = { id: m.id, name: m.name || m.id, reasoning: !!m.reasoning };
-    const cw = m.context_window || m.context_length; if (cw) e.contextWindow = cw;
-    const mo = m.max_output_tokens; if (mo) e.maxTokens = mo;
-    const mods = ((m.modalities || {}).input || []).filter((x) => x === "text" || x === "image");
-    if (mods.length && mods.join() !== "text") e.input = mods;
-    return e;
-  });
-  const p = path.join(dir, "models.json");
-  let cfg = {};
-  try { cfg = JSON.parse(fs.readFileSync(p, "utf8")); } catch {}
-  cfg.providers = Object.assign({}, cfg.providers);
-  cfg.providers[process.env.PBA_PROVIDER] = {
-    name: "Magpie gateway",
-    baseUrl: url,
-    api: "openai-completions",
-    apiKey: process.env.PBA_KEY,
-    authHeader: true,
-    models,
-  };
-  fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + "\n");
-  // 默认模型写进 settings.json（Pi 的 defaultProvider/defaultModel 在这里）
-  const dm = process.env.PBA_DEFAULT_MODEL;
-  if (dm) {
-    const sp = path.join(dir, "settings.json");
-    let s = {}; try { s = JSON.parse(fs.readFileSync(sp, "utf8")); } catch {}
-    s.defaultProvider = process.env.PBA_PROVIDER; s.defaultModel = dm;
-    fs.writeFileSync(sp, JSON.stringify(s, null, 2) + "\n");
-  }
-  console.log(`models.json: provider=${process.env.PBA_PROVIDER} 模型 ${models.length} 个 @ ${url}`);
-})().catch((e) => { console.error("网关写入失败:", e.message); process.exit(1); });
-NODE
+  node "$SRC/install-helpers.cjs" gateway \
+    "$PI_AGENT_DIR/models.json" "$PI_AGENT_DIR/settings.json" \
+    "$GATEWAY" "$KEY" "$PROVIDER" "${PBA_DEFAULT_MODEL:-}"
 fi
 
 # ---- 本地代理绕行提醒（可无脑忽略） ----
