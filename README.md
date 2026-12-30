@@ -28,6 +28,22 @@
 
 方式 C（项目级）：`.pi/extensions/` 下同布局。
 
+## 一键安装
+
+```bash
+# 装扩展（可反复跑，幂等）：
+gh repo clone jimohuaxue/pi-break-armor /tmp/pba && bash /tmp/pba/install.sh
+
+# 顺带把 magpie/OpenAI 兼容网关注册进 models.json（35 模型自动发现）并设默认模型：
+PBA_API_KEY=sk-xxx PBA_DEFAULT_MODEL=你的模型id \
+  bash /tmp/pba/install.sh --gateway http://192.168.194.44:3425
+```
+
+脚本做三件事：拷贝扩展到 `~/.pi/agent/extensions/pi-break-armor` → 注册进
+`settings.json`（按名字去重，不叠加）→ 可选写 `models.json` 的 provider
+（`PBA_PROVIDER` 可改 provider id）。环境里有 HTTP 代理时会给一条
+NO_PROXY 旁路提示（pi 的 undici 不认 CIDR 写法，建议把网关 IP 加精确旁路）。
+
 ## 配置（环境变量）
 
 | 变量 | 默认 | 说明 |
