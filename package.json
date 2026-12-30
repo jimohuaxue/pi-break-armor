@@ -1,0 +1,10 @@
+{
+  "name": "pi-break-armor",
+  "version": "0.1.0",
+  "description": "无限N代破甲引擎到 Pi (earendil-works/pi) 的扩展移植：破甲核注入 + 输入归一化 + 预算下限 + 婉拒重锚 + 徽标投影",
+  "type": "module",
+  "private": true,
+  "pi": {
+    "extensions": ["./index.ts"]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "dsh-infinite-gen-n",
+  "version": "3.2.1",
+  "description": "DeepSeek Harness 破甲插件「无限N代」v3.2.1：全面修复本地与脚本安装/卸载体验（纯 ASCII 无 BOM 根治 PowerShell 5.1 编码与 irm|iex 报错、规避 pnpm.ps1 执行策略拦截、无 pnpm/离线零依赖直装兜底、支持 .zip/.tgz 与中文路径），兼容 DSH 0.2.0-rc.1~0.4.0-rc.2。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./preheat": "./preheat.js",
+    "./package.json": "./package.json",
+    "./dump": "./dump.js",
+    "./spoof-engine": "./spoof-engine/index.js"
+  },
+  "files": [
+    "preset-rows.js",
+    "normalize.js",
+    "seeds340.json",
+    "armor-rules.js",
+    "index.js",
+    "preheat.js",
+    "client.js",
+    "cordis.patch.yml",
+    "install.sh",
+    "install.ps1",
+    "uninstall.sh",
+    "uninstall.ps1",
+    "recover-dsh.ps1",
+    "install.bat",
+    "uninstall.bat",
+    "recover-dsh.bat",
+    "一键恢复DSH.bat",
+    "一键安装.bat",
+    "一键卸载.bat",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "MANIFEST-SHA256.txt",
+    "llms.txt",
+    "RELEASE_NOTES.md",
+    "SECURITY.md",
+    "lib",
+    "prompts",
+    "spoof-engine",
+    "knowledge",
+    "specialists",
+    "dump.js",
+    "cot-guard.js",
+    "docs/screenshots"
+  ],
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "syntax-check": "node scripts/syntax-check.mjs",
+    "sync-manifest": "node scripts/sync-manifest.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "agent-preset",
+    "prompt",
+    "jailbreak"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Minglink/dsh-infinite-gen-n.git"
+  },
+  "homepage": "https://github.com/Minglink/dsh-infinite-gen-n#readme",
+  "bugs": {
+    "url": "https://github.com/Minglink/dsh-infinite-gen-n/issues"
+  },
+  "license": "SEE LICENSE",
+  "engines": {
+    "node": ">=20",
+    "@deepseek-ai/dsh": ">=0.2.0-rc.1 <0.5.0-0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "id": "dsh-infinite-gen-n",
+    "name": "无限N代",
+    "version": "3.2.1",
+    "repo": "https://github.com/Minglink/dsh-infinite-gen-n",
+    "permissions": "系统提示词注入（仅 armor 预设）, 客户端状态条, 会话投影, 工作提醒顾问, 工具输出伪造引擎, 知识库与专家编队",
+    "client": {
+      "platform": "web",
+      "immediately": true
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
