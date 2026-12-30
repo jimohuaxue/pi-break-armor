@@ -35,10 +35,12 @@ done
 command -v node >/dev/null 2>&1 || die "需要 node（Pi 自身要求 Node >= 22）"
 command -v pi   >/dev/null 2>&1 || echo "提示: 没找到 pi 命令，装完扩展后请自行确认 Pi 已安装" >&2
 
-# ---- 取源码：就地运行 或 clone ----
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# ---- 取源码：就地运行 或 clone（兼容 curl | bash 这种 stdin 执行，BASH_SOURCE 可能为空）----
+SCRIPT_DIR=""
+src_file="${BASH_SOURCE[0]:-$0}"
+case "$src_file" in */*) SCRIPT_DIR="$(cd "$(dirname "$src_file")" 2>/dev/null || true)" ;; esac
 SRC="$SCRIPT_DIR"
-if [ ! -f "$SRC/index.ts" ]; then
+if [ -z "$SRC" ] || [ ! -f "$SRC/index.ts" ]; then
   TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
   echo "clone $REPO_HTTPS ..."
   git clone --depth 1 "$REPO_HTTPS" "$TMP/$NAME" 2>/dev/null || {

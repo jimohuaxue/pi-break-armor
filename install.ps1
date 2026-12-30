@@ -44,7 +44,9 @@ if (-not (Get-Command pi -ErrorAction SilentlyContinue)) {
 $Src = $PSScriptRoot
 $Tmp = $null
 if (-not (Test-Path (Join-Path $Src "index.ts"))) {
-  $Tmp = Join-Path $env:TEMP ("pba-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+  $TmpRoot = $env:TEMP
+  if (-not $TmpRoot) { $TmpRoot = [System.IO.Path]::GetTempPath() }
+  $Tmp = Join-Path $TmpRoot ("pba-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
   $repoDir = Join-Path $Tmp $Name
   Write-Host "clone https://github.com/jimohuaxue/pi-break-armor ..."
   git clone --depth 1 https://github.com/jimohuaxue/pi-break-armor.git $repoDir 2>$null | Out-Null
