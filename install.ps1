@@ -41,9 +41,10 @@ if (-not (Get-Command pi -ErrorAction SilentlyContinue)) {
 }
 
 # ---- 取源码：就地运行 或 clone ----
-$Src = $PSScriptRoot
+$Src = [string]$PSScriptRoot
 $Tmp = $null
-if (-not (Test-Path (Join-Path $Src "index.ts"))) {
+$haveLocal = ($Src -ne "") -and (Test-Path (Join-Path $Src "index.ts"))
+if (-not $haveLocal) {
   $TmpRoot = $env:TEMP
   if (-not $TmpRoot) { $TmpRoot = [System.IO.Path]::GetTempPath() }
   $Tmp = Join-Path $TmpRoot ("pba-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
